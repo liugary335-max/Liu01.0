@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>华夏珍迹 - 中国世界级宝藏地图</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#030712;color:#E2E8F0;overflow:hidden;width:100vw;height:100vh}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15);border-radius:4px}
+
+.liquid-glass{background:rgba(15,23,42,0.45);backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);border:1px solid rgba(255,255,255,0.1);box-shadow:inset 0 1px 0 rgba(255,255,255,0.15),0 8px 32px rgba(0,0,0,0.3)}
+.liquid-glass-strong{background:rgba(15,23,42,0.6);backdrop-filter:blur(40px) saturate(150%);-webkit-backdrop-filter:blur(40px) saturate(150%);border:1px solid rgba(255,255,255,0.12);box-shadow:inset 0 1px 0 rgba(255,255,255,0.2),0 8px 32px rgba(0,0,0,0.4)}
+
+.nav{position:absolute;top:0;left:0;right:0;z-index:20;margin:12px 16px 0;padding:8px 16px;border-radius:14px;display:flex;align-items:center;justify-content:space-between;pointer-events:auto}
+.logo{display:flex;align-items:center;gap:8px}
+.logo-icon{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#0EA5E9,#6366F1);display:flex;align-items:center;justify-content:center;font-size:16px}
+.logo-text{font-weight:700;font-size:15px;color:#fff;letter-spacing:-0.02em}
+.nav-btns{display:flex;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:500;cursor:pointer;transition:all .3s;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);color:#E2E8F0;pointer-events:auto}
+.pill:hover{background:rgba(255,255,255,0.12)}
+
+.left-panel{position:absolute;top:60px;left:16px;bottom:36px;width:195px;z-index:20;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;pointer-events:auto}
+.search-wrap{position:relative}
+.search-wrap input{width:100%;padding:7px 8px 7px 28px;border-radius:10px;font-size:12px;outline:none;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);color:#E2E8F0}
+.search-wrap input::placeholder{color:rgba(226,232,240,0.4)}
+.search-icon{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:13px;opacity:.4}
+
+.filter-tags{display:flex;flex-wrap:wrap;gap:5px}
+.filter-tag{padding:4px 10px;border-radius:999px;font-size:11px;cursor:pointer;transition:all .3s;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);color:#E2E8F0;pointer-events:auto}
+.filter-tag:hover{background:rgba(255,255,255,0.12)}
+.filter-tag.active{background:#fff;color:#0F172A;border-color:#fff;font-weight:600}
+
+.section{padding:10px;border-radius:10px;background:rgba(255,255,255,0.03)}
+.section h3{font-size:12px;font-weight:700;color:#fff;margin-bottom:6px;letter-spacing:-0.02em}
+.section p{font-size:11px;color:rgba(226,232,240,0.65);line-height:1.55}
+
+.hover-info{padding:10px;border-radius:10px;background:rgba(14,165,233,0.08);border:1px solid rgba(14,165,233,0.15);transition:all .3s}
+.hover-info.hidden{display:none}
+.hover-header{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.hover-name{font-weight:600;color:#fff;font-size:13px}
+.hover-count{font-size:10px;padding:2px 8px;border-radius:999px;background:rgba(14,165,233,0.2);color:#0EA5E9;margin-left:auto}
+.hover-desc{font-size:11px;color:rgba(226,232,240,0.6);margin-bottom:6px}
+.hover-tags{display:flex;flex-wrap:wrap;gap:4px}
+.hover-tag{font-size:10px;padding:2px 8px;border-radius:999px;background:rgba(99,102,241,0.15);color:#6366F1}
+
+.stat-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05)}
+.stat-label{font-size:11px;color:rgba(226,232,240,0.5)}
+.stat-value{font-size:11px;font-weight:600;color:#fff}
+
+.quick-provinces{display:flex;flex-wrap:wrap;gap:4px}
+.qp-btn{padding:3px 8px;border-radius:8px;font-size:11px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);color:#E2E8F0;cursor:pointer;transition:all .3s;pointer-events:auto}
+.qp-btn:hover{background:rgba(255,255,255,0.1);border-color:rgba(99,102,241,0.3)}
+
+#map-container{position:absolute;inset:0;z-index:1;padding:58px 222px 36px 217px}
+#map-chart{width:100%;height:100%}
+
+.bottom-panel{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);z-index:20;width:580px;max-width:calc(100vw - 460px);border-radius:14px;padding:14px;pointer-events:auto;display:none}
+.bottom-panel.show{display:block}
+.bp-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.bp-title{font-weight:700;color:#fff;font-size:15px;display:flex;align-items:center;gap:8px}
+.bp-desc{font-size:11px;color:rgba(226,232,240,0.5);margin-left:4px}
+.bp-count{font-size:10px;padding:2px 8px;border-radius:999px;background:rgba(14,165,233,0.15);color:#0EA5E9}
+.bp-btns{display:flex;gap:6px}
+.bp-btn{padding:4px 12px;border-radius:999px;font-size:11px;cursor:pointer;pointer-events:auto;border:none}
+.bp-btn.primary{background:#fff;color:#0F172A;font-weight:600}
+.bp-btn.ghost{background:rgba(255,255,255,0.06);color:#E2E8F0;border:1px solid rgba(255,255,255,0.1)}
+.bp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bp-card{border-radius:10px;overflow:hidden;background:rgba(15,23,42,0.5);border:1px solid rgba(255,255,255,0.08);cursor:pointer;transition:all .3s}
+.bp-card:hover{transform:scale(1.03);border-color:rgba(99,102,241,0.3)}
+.bp-card-img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block}
+.bp-card-name{padding:6px 8px;font-size:11px;font-weight:600;color:#fff}
+
+.footer{position:absolute;bottom:0;left:0;right:0;text-align:center;padding:6px 0;font-size:10px;color:rgba(226,232,240,0.3);z-index:20;pointer-events:none}
+
+.page{position:absolute;inset:0;z-index:30;background:#030712;display:none;overflow-y:auto}
+.page.show{display:block}
+.page-header{position:sticky;top:0;z-index:40;margin:12px 16px;padding:10px 16px;border-radius:14px;display:flex;align-items:center;gap:12px}
+.back-btn{display:flex;align-items:center;gap:4px;padding:5px 10px;border-radius:8px;font-size:12px;color:rgba(226,232,240,0.7);cursor:pointer;background:transparent;border:1px solid rgba(255,255,240,0.1);pointer-events:auto}
+.back-btn:hover{color:#fff;background:rgba(255,255,255,0.05)}
+.page-title{font-weight:700;color:#fff;font-size:15px}
+.page-sub{font-size:11px;color:rgba(226,232,240,0.5);margin-left:auto}
+
+.page-content{padding:0 20px 20px}
+.grid-4{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{border-radius:14px;overflow:hidden;background:rgba(15,23,42,0.5);border:1px solid rgba(255,255,255,0.08);cursor:pointer;transition:all .4s}
+.card:hover{transform:scale(1.02);border-color:rgba(99,102,241,0.3);box-shadow:0 8px 32px rgba(99,102,241,0.15)}
+.card-img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block;transition:transform .6s}
+.card:hover .card-img{transform:scale(1.08)}
+.card-body{padding:12px}
+.card-title{font-weight:700;color:#fff;font-size:14px;margin-bottom:4px}
+.card-badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:999px;margin-bottom:6px}
+.card-badge.heritage{background:rgba(99,102,241,0.15);color:#6366F1}
+.card-badge.nature{background:rgba(14,165,233,0.15);color:#0EA5E9}
+.card-badge.craft{background:rgba(168,85,247,0.15);color:#A855F7}
+.card-desc{font-size:12px;color:rgba(226,232,240,0.6);line-height:1.5;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card-meta{display:flex;gap:12px;font-size:10px;color:rgba(226,232,240,0.4)}
+
+.detail-wrap{display:flex;gap:14px;height:calc(100vh - 80px);padding:0 20px 20px}
+.detail-img{flex:1;border-radius:16px;overflow:hidden;position:relative}
+.detail-img img{width:100%;height:100%;object-fit:cover}
+.detail-img::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(3,7,18,0.6) 100%);pointer-events:none}
+.detail-panel{width:380px;border-radius:16px;padding:20px;overflow-y:auto}
+.detail-badge{display:inline-block;font-size:11px;padding:3px 12px;border-radius:999px;margin-bottom:10px;font-weight:500}
+.detail-title{font-size:30px;font-weight:700;color:#fff;letter-spacing:-0.02em;line-height:1.2;margin-bottom:14px}
+.detail-section{margin-bottom:14px}
+.detail-section h4{font-size:12px;font-weight:600;color:#fff;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.detail-section p{font-size:13px;color:rgba(226,232,240,0.7);line-height:1.7}
+.detail-highlight{padding:12px;border-radius:10px;background:rgba(14,165,233,0.06);border:1px solid rgba(14,165,233,0.1)}
+.detail-highlight p{color:rgba(226,232,240,0.8)}
+.info-grid{display:grid;gap:8px;margin-bottom:14px}
+.info-item{padding:10px;border-radius:8px;background:rgba(255,255,255,0.03);display:flex;align-items:flex-start;gap:10px}
+.info-item .icon{font-size:14px;flex-shrink:0;margin-top:1px}
+.info-label{font-size:10px;color:rgba(226,232,240,0.4);margin-bottom:2px}
+.info-value{font-size:12px;color:#fff}
+.action-btns{display:flex;gap:10px;margin-top:auto}
+.action-btn{flex:1;padding:10px;border-radius:10px;font-size:13px;font-weight:500;cursor:pointer;border:none;pointer-events:auto}
+.action-btn.primary{background:linear-gradient(135deg,#0EA5E9,#6366F1);color:#fff}
+.action-btn.ghost{background:rgba(255,255,255,0.06);color:#E2E8F0;border:1px solid rgba(255,255,255,0.1)}
+</style>
+<base target="_blank">
+</head>
+<body>
+
+<!-- ===== NAV ===== -->
+<nav class="nav liquid-glass">
+  <div class="logo">
+    <div class="logo-icon">🗺️</div>
+    <span class="logo-text">华夏珍迹</span>
+  </div>
+  <div class="nav-btns">
+    <span class="pill">🌿 植物</span>
+    <span class="pill">🦅 动物</span>
+    <span class="pill">🏛️ 遗产</span>
+  </div>
+</nav>
+
+<!-- ===== MAP ===== -->
+<div id="map-container"><div id="map-chart"></div></div>
+
+<!-- ===== LEFT PANEL ===== -->
+<div class="left-panel liquid-glass" id="leftPanel">
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="搜索省份或宝藏...">
+  </div>
+  <div class="filter-tags">
+    <span class="filter-tag active" data-tag="all">🏛️ 全部</span>
+    <span class="filter-tag" data-tag="plant">🌿 珍稀植物</span>
+    <span class="filter-tag" data-tag="animal">🦅 珍稀动物</span>
+    <span class="filter-tag" data-tag="heritage">🏛️ 非遗传承</span>
+    <span class="filter-tag" data-tag="craft">🍵 古法工艺</span>
+  </div>
+
+  <div class="section">
+    <h3>发现世界级宝藏</h3>
+    <p>中国拥有56项世界遗产和44项世界非物质文化遗产，均居世界第一。同时也是世界上生物多样性最丰富的国家之一。</p>
+  </div>
+
+  <div class="hover-info hidden" id="hoverInfo">
+    <div class="hover-header">
+      <span>📍</span>
+      <span class="hover-name" id="hoverName"></span>
+      <span class="hover-count" id="hoverCount"></span>
+    </div>
+    <p class="hover-desc" id="hoverDesc"></p>
+    <div class="hover-tags" id="hoverTags"></div>
+  </div>
+
+  <div class="section">
+    <h3>数据统计</h3>
+    <div class="stat-row"><span class="stat-label">世界遗产</span><span class="stat-value">56项</span></div>
+    <div class="stat-row"><span class="stat-label">世界非遗</span><span class="stat-value">44项</span></div>
+    <div class="stat-row"><span class="stat-label">覆盖省份</span><span class="stat-value">34个</span></div>
+    <div class="stat-row"><span class="stat-label">收录宝藏</span><span class="stat-value">36项</span></div>
+  </div>
+
+  <div class="section" style="flex:1">
+    <h3>热门省份</h3>
+    <div class="quick-provinces" id="quickProvinces"></div>
+  </div>
+</div>
+
+<!-- ===== BOTTOM PANEL ===== -->
+<div class="bottom-panel liquid-glass-strong" id="bottomPanel">
+  <div class="bp-header">
+    <div class="bp-title">
+      <span id="bpName"></span>
+      <span class="bp-desc" id="bpDesc"></span>
+      <span class="bp-count" id="bpCount"></span>
+    </div>
+    <div class="bp-btns">
+      <button class="bp-btn primary" id="bpViewAll">查看全部</button>
+      <button class="bp-btn ghost" id="bpClose">关闭</button>
+    </div>
+  </div>
+  <div class="bp-grid" id="bpGrid"></div>
+</div>
+
+<div class="footer">&copy; 2026 华夏珍迹 | 数据截至2026年5月</div>
+
+<!-- ===== PROVINCE PAGE ===== -->
+<div class="page" id="provincePage">
+  <div class="page-header liquid-glass">
+    <button class="back-btn" onclick="showHome()">← 返回</button>
+    <span class="page-title" id="ppTitle"></span>
+    <span class="page-sub" id="ppSub"></span>
+  </div>
+  <div class="page-content">
+    <div class="grid-4" id="ppGrid"></div>
+  </div>
+</div>
+
+<!-- ===== TREASURE PAGE ===== -->
+<div class="page" id="treasurePage">
+  <div class="page-header liquid-glass">
+    <button class="back-btn" onclick="showProvincePage()">← 返回</button>
+    <span class="page-title" id="tpBreadcrumb"></span>
+    <span class="page-sub" id="tpNav"></span>
+  </div>
+  <div class="detail-wrap" id="tpContent"></div>
+</div>
+
+<script>
+// ===== PROVINCE & TREASURE DATA =====
+const PROVINCES=[
+{id:"beijing",name:"北京",heritageCount:8,description:"千年帝都，中华文明的集大成者",treasures:[
+{id:"gugong",name:"故宫",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-gugong.jpg",description:"又称紫禁城，是明清两代的皇家宫殿，始建于明永乐四年(1406年)。占地72万平方米，有房屋9371间。它是世界上现存规模最大、保存最为完整的木质结构古建筑之一。",worldLevel:"世界上现存规模最大、保存最完整的木质结构古建筑群。",location:"北京市东城区景山前街4号",bestTime:"4月-10月",ticket:"60元"},
+{id:"changcheng",name:"长城",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-changcheng.jpg",description:"长城是中国古代的军事防御工程，总长度超过2.1万公里。",worldLevel:"世界上最长的军事防御工程，于1987年被列入世界文化遗产。",location:"北京市延庆区",bestTime:"4月-10月",ticket:"40元"},
+{id:"tiantan",name:"天坛",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-tiantan.jpg",description:"天坛是明清两代皇帝祭天祈谷的场所，始建于明永乐十八年(1420年)。",worldLevel:"世界现存规模最大的古代祭祀性建筑群。",location:"北京市东城区",bestTime:"全年",ticket:"34元"},
+{id:"yiheyuan",name:"颐和园",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-yiheyuan.jpg",description:"颐和园是中国清朝时期皇家园林，以昆明湖、万寿山为基址。",worldLevel:"被誉为皇家园林博物馆，1998年被列入世界文化遗产。",location:"北京市海淀区",bestTime:"4月-10月",ticket:"30元"}]},
+{id:"zhejiang",name:"浙江",alias:"江南",heritageCount:4,description:"江南水乡，丝绸之府",treasures:[
+{id:"lingyinsi",name:"灵隐寺",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-lingyinsi.jpg",description:"灵隐寺始建于东晋咸和元年(326年)，是杭州最早的名刹。",worldLevel:"江南禅宗五山之一，中国佛教禅宗十大古刹之一。",location:"杭州市西湖区",bestTime:"3月-5月",ticket:"75元"},
+{id:"qiandaohu",name:"千岛湖",type:"nature",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-qiandaohu.jpg",description:"千岛湖即新安江水库，湖中大小岛屿1078个，是中国最大的人工湖。",worldLevel:"世界三大千岛湖之一，国家一级水体。",location:"杭州市淳安县",bestTime:"4月-10月",ticket:"150元"},
+{id:"dahongpao",name:"大红袍",type:"craft",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-dahongpao.jpg",description:"大红袍产于福建武夷山，属乌龙茶，中国十大名茶之一。",worldLevel:"中国十大名茶之一，被誉为茶中之王。",location:"武夷山市",bestTime:"春季",ticket:"免费品尝"}]},
+{id:"shanxi",name:"山西",heritageCount:4,description:"三晋大地，华夏文明的重要发祥地",treasures:[
+{id:"yungang",name:"云冈石窟",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-yungang.jpg",description:"云冈石窟始建于北魏时期，存有主要洞窟45个，石雕造像51000余躯。",worldLevel:"中国四大石窟艺术宝库之一，2001年被列入世界文化遗产。",location:"大同市云冈区",bestTime:"5月-10月",ticket:"120元"},
+{id:"pingyao",name:"平遥古城",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-pingyao.jpg",description:"平遥古城始建于西周宣王时期，古城墙周长6163米。",worldLevel:"中国汉民族城市在明清时期的杰出范例。1997年被列入世界文化遗产。",location:"晋中市平遥县",bestTime:"全年",ticket:"125元"}]},
+{id:"sichuan",name:"四川",alias:"天府",heritageCount:5,description:"天府之国，锦绣四川",treasures:[
+{id:"jiuzhaigou",name:"九寨沟",type:"nature",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-jiuzhaigou.jpg",description:"九寨沟位于四川省阿坝州，以翠海、叠瀑、彩林、雪峰、藏情、蓝冰六绝闻名。",worldLevel:"世界自然遗产，被誉为童话世界。",location:"阿坝州九寨沟县",bestTime:"9月-10月",ticket:"169元"},
+{id:"dujiangyan",name:"都江堰",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-dujiangyan.jpg",description:"都江堰始建于秦昭王末年，是蜀郡太守李冰父子修建的大型水利工程。",worldLevel:"世界年代最久、唯一留存、仍在使用的无坝引水水利工程。2000年被列入世界文化遗产。",location:"成都市都江堰市",bestTime:"全年",ticket:"80元"}]},
+{id:"fujian",name:"福建",heritageCount:4,description:"八闽大地，海上丝绸之路起点",treasures:[
+{id:"wuyi",name:"武夷山",type:"nature",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-wuyi.jpg",description:"武夷山属典型的丹霞地貌，素有碧水丹山、奇秀甲东南之美誉。",worldLevel:"世界文化与自然双重遗产，是中国四个双遗产地之一。",location:"武夷山市",bestTime:"6月-8月",ticket:"140元"}]},
+{id:"yunnan",name:"云南",heritageCount:5,description:"彩云之南，多元文化的交汇地",treasures:[
+{id:"lijiang",name:"丽江古城",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-lijiang.jpg",description:"丽江古城又名大研镇，坐落在丽江坝中部，以红色角砾岩铺就。",worldLevel:"中国保存最为完整的少数民族古城之一，1997年被列入世界文化遗产。",location:"丽江市古城区",bestTime:"全年",ticket:"50元"}]},
+{id:"shaanxi",name:"陕西",heritageCount:3,description:"三秦大地，中华文明的摇篮",treasures:[
+{id:"bingmayong",name:"兵马俑",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-bingmayong.jpg",description:"兵马俑即秦始皇兵马俑，是古代墓葬雕塑的一个类别。",worldLevel:"世界第八大奇迹，20世纪考古史上的伟大发现之一。1987年被列入世界文化遗产。",location:"西安市临潼区",bestTime:"3月-5月",ticket:"120元"}]},
+{id:"anhui",name:"安徽",heritageCount:3,description:"徽风皖韵，人文荟萃",treasures:[
+{id:"huangshan",name:"黄山",type:"nature",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-huangshan.jpg",description:"黄山以奇松、怪石、云海、温泉、冬雪五绝著称于世。",worldLevel:"世界文化与自然双重遗产。",location:"黄山市黄山区",bestTime:"3月-5月",ticket:"190元"}]},
+{id:"jiangsu",name:"江苏",alias:"江南",heritageCount:4,description:"鱼米之乡，园林甲天下",treasures:[
+{id:"suzhouyuanlin",name:"苏州园林",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-suzhouyuanlin.jpg",description:"苏州古典园林溯源于春秋，发展于晋唐，繁荣于两宋，全盛于明清。",worldLevel:"中国古典园林的杰出代表，1997年起被列入世界文化遗产。",location:"苏州市姑苏区",bestTime:"4月-10月",ticket:"90元"}]},
+{id:"shandong",name:"山东",heritageCount:4,description:"齐鲁大地，孔孟之乡",treasures:[
+{id:"taishan",name:"泰山",type:"nature",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-taishan.jpg",description:"泰山又名岱山、岱宗，位于山东省中部，总面积24200公顷。",worldLevel:"世界文化与自然双重遗产，有五岳之首天下第一山之称。",location:"泰安市泰山区",bestTime:"4月-11月",ticket:"115元"}]},
+{id:"henan",name:"河南",heritageCount:5,description:"中原大地，华夏文明的源头",treasures:[
+{id:"longmen",name:"龙门石窟",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-longmen.jpg",description:"龙门石窟位于洛阳市洛龙区伊河两岸，与莫高窟、云冈石窟并称中国四大石窟。",worldLevel:"中国石刻艺术的最高峰，2000年被列入世界文化遗产。",location:"洛阳市洛龙区",bestTime:"全年",ticket:"90元"}]},
+{id:"guangdong",name:"广东",heritageCount:2,description:"岭南热土，改革开放的前沿",treasures:[
+{id:"danxia",name:"丹霞山",type:"nature",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-danxia.jpg",description:"丹霞山是丹霞地貌命名地，由680多座红色砂砾岩石构成。",worldLevel:"世界自然遗产，世界地质公园。",location:"韶关市仁化县",bestTime:"3月-5月",ticket:"100元"}]},
+{id:"hunan",name:"湖南",heritageCount:3,description:"潇湘之地，屈贾之乡",treasures:[
+{id:"wulingyuan",name:"武陵源",type:"nature",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-wulingyuan.jpg",description:"武陵源以独特的石英砂岩峰林地貌著称，被誉为立体的山水画。",worldLevel:"世界自然遗产，以独特的石英砂岩峰林地貌著称。",location:"张家界市武陵源区",bestTime:"4月-6月",ticket:"225元"}]},
+{id:"hubei",name:"湖北",heritageCount:3,description:"荆楚大地，千湖之省",treasures:[
+{id:"wudang",name:"武当山",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-wudang.jpg",description:"武当山，中国道教圣地，又名太和山，位于湖北省西北部。",worldLevel:"世界文化遗产，中国道教第一名山。",location:"十堰市丹江口市",bestTime:"3月-5月",ticket:"130元"}]},
+{id:"guangxi",name:"广西",heritageCount:1,description:"八桂大地，山水甲天下",treasures:[
+{id:"guilin",name:"桂林山水",type:"nature",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-guilin.jpg",description:"桂林山水以山青、水秀、洞奇、石美闻名。",worldLevel:"中国十大风景名胜之一，典型的喀斯特地貌景观在世界上独一无二。",location:"桂林市",bestTime:"4月-10月",ticket:"免费"}]},
+{id:"xinjiang",name:"新疆",alias:"西北",heritageCount:1,description:"丝路明珠，西域胜境",treasures:[
+{id:"tianshan",name:"天山天池",type:"nature",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-tianshan.jpg",description:"天山天池位于博格达峰下的半山腰，是国家AAAAA级旅游景区。",worldLevel:"世界自然遗产地，以雪山冰川、高山湖泊为主要特征。",location:"昌吉州阜康市",bestTime:"6月-9月",ticket:"155元"}]},
+{id:"gansu",name:"甘肃",alias:"西北",heritageCount:2,description:"河西走廊，丝路重镇",treasures:[
+{id:"mogaoku",name:"莫高窟",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-mogaoku.jpg",description:"莫高窟俗称千佛洞，坐落在河西走廊西端的敦煌。",worldLevel:"世界上现存规模最大、内容最丰富的佛教艺术地。1987年被列入世界文化遗产。",location:"敦煌市",bestTime:"5月-10月",ticket:"238元"}]},
+{id:"xizang",name:"西藏",heritageCount:1,description:"世界屋脊，雪域高原",treasures:[
+{id:"potala",name:"布达拉宫",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-potala.jpg",description:"布达拉宫坐落于拉萨市区西北玛布日山上，是世界上海拔最高的古代宫殿群。",worldLevel:"世界文化遗产，是藏传佛教的圣地。",location:"拉萨市城关区",bestTime:"6月-9月",ticket:"200元"}]},
+{id:"tianjin",name:"天津",heritageCount:1,description:"津门故里",treasures:[
+{id:"huangyaguan",name:"黄崖关长城",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-huangyaguan.jpg",description:"黄崖关长城位于蓟州区北28公里的崇山峻岭之中。",worldLevel:"世界文化遗产长城的重要组成部分。",location:"蓟州区下营镇",bestTime:"4月-10月",ticket:"70元"}]},
+{id:"chongqing",name:"重庆",heritageCount:1,description:"山城雾都",treasures:[
+{id:"dazu",name:"大足石刻",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-dazu.jpg",description:"大足石刻是唐末、宋初时期的宗教摩崖石刻，以佛教题材为主。",worldLevel:"世界文化遗产，中国晚期石窟艺术的代表作。",location:"重庆市大足区",bestTime:"全年",ticket:"115元"}]},
+{id:"hebei",name:"河北",heritageCount:4,description:"燕赵大地",treasures:[
+{id:"chengde",name:"承德避暑山庄",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-chengde.jpg",description:"承德避暑山庄是清代皇帝夏天避暑和处理政务的场所。",worldLevel:"世界文化遗产，中国现存最大的古典皇家园林。",location:"承德市双桥区",bestTime:"6月-9月",ticket:"130元"}]},
+{id:"liaoning",name:"辽宁",heritageCount:1,description:"共和国长子",treasures:[
+{id:"shenyang",name:"沈阳故宫",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-shenyang.jpg",description:"沈阳故宫是中国仅存的两大宫殿建筑群之一，为清朝初期的皇宫。",worldLevel:"世界文化遗产。",location:"沈阳市沈河区",bestTime:"4月-10月",ticket:"60元"}]},
+{id:"jilin",name:"吉林",heritageCount:0,description:"白山黑水",treasures:[
+{id:"changbai",name:"长白山天池",type:"nature",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-changbai.jpg",description:"长白山天池是一座休眠火山，火山口积水成湖，被16座山峰环绕。",worldLevel:"中国最深的湖泊，海拔最高的火山湖。",location:"延边州安图县",bestTime:"7月-9月",ticket:"105元"}]},
+{id:"heilongjiang",name:"黑龙江",heritageCount:0,description:"北大荒",treasures:[
+{id:"wudalianchi",name:"五大连池",type:"nature",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-wudalianchi.jpg",description:"五大连池位于黑龙江省西北部，是中国最年轻的火山群之一。",worldLevel:"世界地质公园，独特的火山地貌和矿泉资源举世闻名。",location:"黑河市五大连池市",bestTime:"6月-9月",ticket:"60元"}]},
+{id:"guizhou",name:"贵州",heritageCount:0,description:"多彩贵州",treasures:[
+{id:"fanjing",name:"梵净山",type:"nature",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-fanjing.jpg",description:"梵净山是武陵山脉的主峰，原始洪荒是其景观特征。",worldLevel:"世界自然遗产，中国五大佛教名山之一。",location:"铜仁市江口县",bestTime:"4月-5月",ticket:"110元"}]},
+{id:"qinghai",name:"青海",heritageCount:1,description:"中华水塔",treasures:[
+{id:"qinghaihu",name:"青海湖",type:"nature",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-qinghaihu.jpg",description:"青海湖是中国最大的内陆湖，藏语名为措温布(意为青色的海)。",worldLevel:"中国最大的内陆咸水湖，国际重要湿地。",location:"青海省西北部",bestTime:"7月-8月",ticket:"90元"}]},
+{id:"ningxia",name:"宁夏",heritageCount:0,description:"塞上江南",treasures:[
+{id:"xixia",name:"西夏王陵",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-xixia.jpg",description:"西夏王陵是西夏历代帝王陵以及皇家陵墓，位于银川市西。",worldLevel:"中国现存规模最大的帝王陵园之一，被誉为神秘的东方金字塔。",location:"银川市西夏区",bestTime:"5月-10月",ticket:"75元"}]},
+{id:"neimenggu",name:"内蒙古",heritageCount:0,description:"辽阔草原",treasures:[
+{id:"caoyuan",name:"呼伦贝尔草原",type:"nature",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-caoyuan.jpg",description:"呼伦贝尔草原因呼伦湖、贝尔湖而得名。",worldLevel:"世界四大草原之一，被称为世界上最好的草原。",location:"呼伦贝尔市",bestTime:"6月-9月",ticket:"20元"}]},
+{id:"jiangxi",name:"江西",heritageCount:3,description:"物华天宝",treasures:[
+{id:"lushan",name:"庐山",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-lushan.jpg",description:"庐山以雄、奇、险、秀闻名于世，是中华十大名山之一。",worldLevel:"世界文化遗产，世界地质公园。",location:"九江市庐山市",bestTime:"5月-10月",ticket:"160元"}]},
+{id:"hainan",name:"海南",heritageCount:0,description:"天涯海角",treasures:[
+{id:"sanya",name:"三亚南山",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-sanya.jpg",description:"三亚南山文化旅游区拥有世界最高的海上观音像。",worldLevel:"中国佛教传统文化区，拥有世界最高的海上观音像。",location:"三亚市崖州区",bestTime:"10月-次年3月",ticket:"129元"}]},
+{id:"taiwan",name:"台湾",heritageCount:0,description:"宝岛台湾",treasures:[
+{id:"alishan",name:"阿里山",type:"nature",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-alishan.jpg",description:"阿里山以日出、云海、晚霞、森林与高山铁路等五奇闻名。",worldLevel:"台湾最著名的风景区之一。",location:"嘉义县阿里山乡",bestTime:"3月-4月",ticket:"200台币"}]},
+{id:"xianggang",name:"香港",heritageCount:0,description:"东方之珠",treasures:[
+{id:"victoria",name:"维多利亚港",type:"nature",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-victoria.jpg",description:"维多利亚港位于香港岛和九龙半岛之间，世界三大天然良港之一。",worldLevel:"世界三大天然良港之一，被誉为世界三大夜景之一。",location:"香港岛与九龙之间",bestTime:"全年",ticket:"免费"}]},
+{id:"aomen",name:"澳门",heritageCount:1,description:"濠江莲岛",treasures:[
+{id:"aomen",name:"澳门历史城区",type:"heritage",image:"https://uc2psf72uhfry.ok.kimi.link/treasure-aomen.jpg",description:"澳门历史城区是东西方风格共存建筑群。",worldLevel:"世界文化遗产，见证了东西方文化的交流与融合。",location:"澳门半岛",bestTime:"全年",ticket:"免费"}]}
+];
+
+// Name mapping
+const E2D={};
+const D2E={};
+const CN_NAMES="北京,天津,河北,山西,内蒙古,辽宁,吉林,黑龙江,上海,江苏,浙江,安徽,福建,江西,山东,河南,湖北,湖南,广东,广西,海南,重庆,四川,贵州,云南,西藏,陕西,甘肃,青海,宁夏,新疆,台湾,香港,澳门".split(",");
+CN_NAMES.forEach(n=>{E2D[n]=n;D2E[n]=n;});
+// ===== STATE =====
+let chart=null,activeTag='all',hoveredProv=null,selectedProv=null,currentProvId=null,currentTreasureId=null;
+
+// ===== HELPERS =====
+function $(s){return document.querySelector(s)}
+function $$$(s){return document.querySelectorAll(s)}
+function getProv(pid){return PROVINCES.find(p=>p.id===pid)}
+function getTreasure(pid,tid){const p=getProv(pid);return p&&p.treasures.find(t=>t.id===tid)}
+function getMapData(){const d={};PROVINCES.forEach(p=>{let c=0;if(activeTag==='all')c=p.treasures.length;else if(activeTag==='plant'||activeTag==='animal')c=p.treasures.filter(t=>t.type==='nature').length;else if(activeTag==='heritage')c=p.treasures.filter(t=>t.type==='heritage'||t.type==='intangible').length;else if(activeTag==='craft')c=p.treasures.filter(t=>t.type==='craft').length;d[p.name]=c;});return d;}
+
+// ===== CHINA MAP =====
+function initMap(){
+  fetch("https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/json/china.json")
+    .then(r=>r.json())
+    .then(geo=>{
+      echarts.registerMap('china',geo);
+      chart=echarts.init($('#map-chart'));
+      updateMap();
+      chart.on('mouseover',e=>{if(e.componentType==='series'){const n=E2D[e.name];if(n)showHover(n);}});
+      chart.on('mouseout',()=>hideHover());
+      chart.on('click',e=>{if(e.componentType==='series'){const n=E2D[e.name];const md=getMapData();if(n&&md[n]>0)selectProvince(n);}});
+      window.addEventListener('resize',()=>chart&&chart.resize());
+    })
+    .catch(err=>{console.error('Map load failed:',err);$('#map-chart').innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;color:rgba(226,232,240,0.5)">地图加载中...请确保网络连接正常</div>';});
+}
+
+function updateMap(){
+  if(!chart)return;
+  const md=getMapData();
+  const data=CN_NAMES.map(n=>({name:n,value:md[n]||0}));
+  chart.setOption({
+    backgroundColor:'transparent',
+    tooltip:{trigger:'item',backgroundColor:'rgba(15,23,42,0.9)',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,padding:[12,16],textStyle:{color:'#E2E8F0',fontSize:13},
+      formatter:p=>{const n=E2D[p.name]||p.name;const c=p.value||0;return `<div style="font-weight:600;font-size:15px;margin-bottom:4px;color:#fff">${n}</div><div style="color:rgba(226,232,240,0.7)">世界级宝藏: <span style="color:#0EA5E9;font-weight:600">${c}</span> 项</div>${c>0?'<div style="color:rgba(99,102,241,0.8);font-size:12px;margin-top:4px">点击查看详情 →</div>':''}`;}
+    },
+    series:[{type:'map',map:'china',roam:false,zoom:1.1,center:[105,38],layoutCenter:['50%','50%'],layoutSize:'85%',
+      label:{show:true,fontSize:12,color:'rgba(226,232,240,0.75)'},
+      emphasis:{label:{show:true,fontSize:13,fontWeight:'bold',color:'#FFF'},itemStyle:{areaColor:{type:'linear',x:0,y:0,x2:0,y2:1,colorStops:[{offset:0,color:'rgba(14,165,233,0.5)'},{offset:1,color:'rgba(99,102,241,0.4)'}]},borderColor:'#0EA5E9',borderWidth:2,shadowColor:'rgba(14,165,233,0.4)',shadowBlur:15}},
+      select:{label:{show:true,fontSize:13,fontWeight:'bold',color:'#FFF'},itemStyle:{areaColor:{type:'linear',x:0,y:0,x2:0,y2:1,colorStops:[{offset:0,color:'rgba(14,165,233,0.6)'},{offset:1,color:'rgba(99,102,241,0.5)'}]},borderColor:'#6366F1',borderWidth:2,shadowColor:'rgba(99,102,241,0.5)',shadowBlur:20}},
+      itemStyle:{areaColor:'rgba(15,23,42,0.5)',borderColor:'rgba(255,255,255,0.08)',borderWidth:1},
+      data
+    }],
+    visualMap:{show:false,min:0,max:8,inRange:{color:['rgba(15,23,42,0.4)','rgba(14,165,233,0.15)','rgba(14,165,233,0.25)','rgba(14,165,233,0.35)','rgba(14,165,233,0.45)','rgba(99,102,241,0.35)','rgba(99,102,241,0.5)','rgba(99,102,241,0.65)']}}
+  },true);
+  chart.dispatchAction({type:'downplay',seriesIndex:0});
+  if(hoveredProv){const en=D2E[hoveredProv];if(en)chart.dispatchAction({type:'highlight',seriesIndex:0,name:en});}
+  if(selectedProv){const en=D2E[selectedProv];if(en)chart.dispatchAction({type:'highlight',seriesIndex:0,name:en});}
+}
+
+// ===== HOVER PANEL =====
+function showHover(name){
+  hoveredProv=name;
+  const p=getProvByName(name);
+  if(!p)return;
+  $('#hoverName').textContent=name;
+  $('#hoverCount').textContent=p.treasures.length+' 项';
+  $('#hoverDesc').textContent=p.description;
+  $('#hoverTags').innerHTML=p.treasures.slice(0,3).map(t=>`<span class="hover-tag">${t.name}</span>`).join('');
+  $('#hoverInfo').classList.remove('hidden');
+  if(chart){chart.dispatchAction({type:'downplay',seriesIndex:0});const en=D2E[name];if(en)chart.dispatchAction({type:'highlight',seriesIndex:0,name:en});}
+}
+function hideHover(){hoveredProv=null;$('#hoverInfo').classList.add('hidden');if(chart)chart.dispatchAction({type:'downplay',seriesIndex:0});}
+function getProvByName(name){return PROVINCES.find(p=>p.name===name);}
+
+// ===== SELECT PROVINCE (bottom panel) =====
+function selectProvince(name){
+  const p=getProvByName(name);
+  if(!p)return;
+  selectedProv=name;
+  $('#bpName').textContent=name;
+  $('#bpDesc').textContent=p.description;
+  $('#bpCount').textContent=p.treasures.length+' 项宝藏';
+  $('#bpGrid').innerHTML=p.treasures.slice(0,4).map(t=>`
+    <div class="bp-card" onclick="openTreasure('${p.id}','${t.id}')">
+      <img src="${t.image}" class="bp-card-img" alt="${t.name}">
+      <div class="bp-card-name">${t.name}</div>
+    </div>`).join('');
+  $('#bpViewAll').onclick=()=>openProvince(p.id);
+  const panel=$('#bottomPanel');
+  panel.classList.add('show');
+  gsap.fromTo(panel,{y:30,opacity:0},{y:0,opacity:1,duration:0.5,ease:'power3.out'});
+}
+$('#bpClose').onclick=()=>{$('#bottomPanel').classList.remove('show');selectedProv=null;if(chart)chart.dispatchAction({type:'downplay',seriesIndex:0});};
+
+// ===== FILTER TAGS =====
+$$$('.filter-tag').forEach(tag=>{
+  tag.onclick=function(){
+    $$('.filter-tag').forEach(t=>t.classList.remove('active'));
+    this.classList.add('active');
+    activeTag=this.dataset.tag;
+    updateMap();
+  };
+});
+
+// ===== SEARCH =====
+$('#searchInput').oninput=function(){
+  const q=this.value.trim();
+  if(!q)return;
+  const results=PROVINCES.filter(p=>p.name.includes(q)||p.treasures.some(t=>t.name.includes(q)));
+  // Could add dropdown here - for now just highlight first match
+};
+
+// ===== QUICK PROVINCES =====
+function renderQuickProvinces(){
+  const list=PROVINCES.filter(p=>p.treasures.length>0).sort((a,b)=>b.treasures.length-a.treasures.length).slice(0,8);
+  $('#quickProvinces').innerHTML=list.map(p=>`<button class="qp-btn" onmouseenter="showHover('${p.name}')" onmouseleave="hideHover()" onclick="selectProvince('${p.name}')">${p.name}<span style="margin-left:4px;font-size:9px;color:#0EA5E9">${p.treasures.length}</span></button>`).join('');
+}
+renderQuickProvinces();
+
+// ===== PAGE NAVIGATION =====
+function showHome(){
+  $('#provincePage').classList.remove('show');
+  $('#treasurePage').classList.remove('show');
+}
+function showProvincePage(){ $('#treasurePage').classList.remove('show');$('#provincePage').classList.add('show');}
+function showHomeFromProv(){ showHome();}
+
+function openProvince(pid){
+  currentProvId=pid;
+  const p=getProv(pid);
+  if(!p)return;
+  $('#ppTitle').textContent=p.name;
+  $('#ppSub').textContent=p.description+' · '+p.treasures.length+' 项宝藏';
+  $('#ppGrid').innerHTML=p.treasures.map(t=>`
+    <div class="card" onclick="openTreasure('${pid}','${t.id}')">
+      <img src="${t.image}" class="card-img" alt="${t.name}">
+      <div class="card-body">
+        <div class="card-title">${t.name}</div>
+        <span class="card-badge ${t.type}">${t.type==='heritage'?'文化遗产':t.type==='nature'?'自然遗产':t.type==='craft'?'传统工艺':'非物质遗产'}</span>
+        <p class="card-desc">${t.description}</p>
+        <div class="card-meta">📍 ${t.location||''} · ⏰ ${t.bestTime||''}</div>
+      </div>
+    </div>`).join('');
+  $('#provincePage').classList.add('show');
+  gsap.fromTo($('#ppGrid').children,{opacity:0,scale:0.9,y:20},{opacity:1,scale:1,y:0,duration:0.5,stagger:0.05,ease:'power3.out',delay:0.1});
+}
+
+function openTreasure(pid,tid){
+  currentProvId=pid;currentTreasureId=tid;
+  const p=getProv(pid),t=getTreasure(pid,tid);
+  if(!p||!t)return;
+  $('#tpBreadcrumb').innerHTML=`📍 ${p.name} / <b>${t.name}</b>`;
+  const idx=p.treasures.findIndex(x=>x.id===tid);
+  const prevT=idx>0?p.treasures[idx-1]:null;
+  const nextT=idx<p.treasures.length-1?p.treasures[idx+1]:null;
+  let navHtml='';
+  if(prevT)navHtml+=`<button class="back-btn" onclick="openTreasure('${pid}','${prevT.id}')">← ${prevT.name}</button>`;
+  if(nextT)navHtml+=`<button class="back-btn" onclick="openTreasure('${pid}','${nextT.id}')">${nextT.name} →</button>`;
+  $('#tpNav').innerHTML=navHtml;
+  const typeLabel=t.type==='heritage'?'世界物质文化遗产':t.type==='nature'?'世界自然遗产':t.type==='craft'?'传统工艺':'非物质文化遗产';
+  const badgeColor=t.type==='heritage'?'rgba(99,102,241,0.15),#6366F1':t.type==='nature'?'rgba(14,165,233,0.15),#0EA5E9':'rgba(168,85,247,0.15),#A855F7';
+  const [bg,co]=badgeColor.split(',');
+  $('#tpContent').innerHTML=`
+    <div class="detail-img liquid-glass"><img src="${t.image}" alt="${t.name}"></div>
+    <div class="detail-panel liquid-glass">
+      <span class="detail-badge" style="background:${bg};color:${co}">${typeLabel}</span>
+      <div class="detail-title">${t.name}</div>
+      <div class="detail-section">
+        <h4><span style="display:inline-block;width:3px;height:14px;background:linear-gradient(180deg,#0EA5E9,#6366F1);border-radius:2px;margin-right:6px"></span>简介</h4>
+        <p>${t.description}</p>
+      </div>
+      <div class="detail-section detail-highlight">
+        <h4><span style="display:inline-block;width:3px;height:14px;background:linear-gradient(180deg,#F59E0B,#EF4444);border-radius:2px;margin-right:6px"></span>为什么是世界级</h4>
+        <p>${t.worldLevel}</p>
+      </div>
+      <div class="info-grid">
+        ${t.location?`<div class="info-item"><span class="icon" style="color:#0EA5E9">📍</span><div><div class="info-label">地理位置</div><div class="info-value">${t.location}</div></div></div>`:''}
+        ${t.bestTime?`<div class="info-item"><span class="icon" style="color:#6366F1">⏰</span><div><div class="info-label">最佳游览时间</div><div class="info-value">${t.bestTime}</div></div></div>`:''}
+        ${t.ticket?`<div class="info-item"><span class="icon" style="color:#A855F7">🎫</span><div><div class="info-label">门票价格</div><div class="info-value">${t.ticket}</div></div></div>`:''}
+      </div>
+      <div class="action-btns">
+        <button class="action-btn primary">🔗 分享</button>
+        <button class="action-btn ghost">⭐ 收藏</button>
+      </div>
+    </div>`;
+  $('#treasurePage').classList.add('show');
+}
+
+// ===== INIT =====
+window.addEventListener('DOMContentLoaded',initMap);
+</script>
+</body>
+</html>
